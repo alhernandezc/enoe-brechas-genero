@@ -71,15 +71,15 @@ function fmt(ind){ return PCT_INDICATORS.has(ind) ? v=>(v*100).toFixed(1)+"%" : 
 
 function isPct(ind){ return PCT_INDICATORS.has(ind); }
 
-/* corta la línea en 2020T2 insertando null */
-function withGap(qs, arr){
-  const x=[], y=[];
-  for(let i=0;i<qs.length;i++){
-    const xv=qToX(qs[i]);
-    if(i>0 && xv-qToX(qs[i-1])>0.26){ x.push(2020.25); y.push(null); }
-    x.push(xv); y.push(arr[i]);
+/* divide la serie en segmentos contiguos (el hueco de 2020T2/ETOE corta la línea) */
+function segments(d){
+  const segs=[]; let cur=null;
+  for(let i=0;i<d.q.length;i++){
+    const xv=qToX(d.q[i]);
+    if(!cur || xv-cur.x[cur.x.length-1]>0.26){ cur={x:[],est:[],lo:[],hi:[]}; segs.push(cur); }
+    cur.x.push(xv); cur.est.push(d.est[i]); cur.lo.push(d.lo[i]); cur.hi.push(d.hi[i]);
   }
-  return {x,y};
+  return segs;
 }
 
 function drawTrend(){
@@ -87,13 +87,18 @@ function drawTrend(){
   for(const s of ["mujeres","hombres","total","brecha_fm"]){
     if(!state.sexes.has(s)) continue;
     const d=(DATA.national[ind]||{})[s]; if(!d) continue;
-    const {x,y}=withGap(d.q,d.est), lo=withGap(d.q,d.lo).y, hi=withGap(d.q,d.hi).y;
-    traces.push({x:[...x,...[...x].reverse()], y:[...hi,...[...lo].reverse()],
-      fill:"toself", fillcolor:COLORS[s]+"22", line:{width:0}, hoverinfo:"skip", showlegend:false, connectgaps:false});
-    traces.push({x, y, name:SEXLBL[s], line:{color:COLORS[s], width:2}, connectgaps:false,
-      hovertemplate:"%{x}: %{y:"+(isPct(ind)?".1%":".1f")+"}<extra>"+SEXLBL[s]+"</extra>"});
+    segments(d).forEach((g, k)=>{
+      traces.push({x:g.x, y:g.lo, mode:"lines", line:{width:0}, hoverinfo:"skip", showlegend:false});
+      traces.push({x:g.x, y:g.hi, mode:"lines", fill:"tonexty", fillcolor:COLORS[s]+"22",
+        line:{width:0}, hoverinfo:"skip", showlegend:false});
+      traces.push({x:g.x, y:g.est, name:SEXLBL[s], mode:"lines",
+        line:{color:COLORS[s], width:2}, showlegend:k===0, legendgroup:s,
+        hovertemplate:"%{x}: %{y:"+(isPct(ind)?".1%":".1f")+"}<extra>"+SEXLBL[s]+"</extra>"});
+    });
   }
-  Plotly.newPlot("trend", traces, {
+  document.getElementById("trend-title").textContent =
+    DATA.meta.indicadores[ind] + " — nacional";
+  return Plotly.newPlot("trend", traces, {
     margin:{l:55,r:15,t:10,b:35}, hovermode:"x unified",
     yaxis:{tickformat:isPct(ind)?".0%":undefined, zeroline:state.sexes.has("brecha_fm")},
     shapes:[{type:"rect", x0:2020.5, x1:2023.0, yref:"paper", y0:0, y1:1,
@@ -102,8 +107,6 @@ function drawTrend(){
                   font:{size:10,color:"#999"}}],
     legend:{orientation:"h", y:1.08}, paper_bgcolor:"#fff", plot_bgcolor:"#fff"
   }, {displayModeBar:false, responsive:true});
-  document.getElementById("trend-title").textContent =
-    DATA.meta.indicadores[ind] + " — nacional";
 }
 
 function drawMap(){
@@ -114,7 +117,9 @@ function drawMap(){
              : (DATA.states[ind]||{}).brecha_fm ? "brecha_fm" : "total";
   const d=(DATA.states[ind]||{})[pick]; if(!d){ Plotly.purge("map"); return; }
   const isGap = pick==="brecha_fm";
-  Plotly.newPlot("map", [{
+  document.getElementById("map-title").textContent =
+    `${DATA.meta.indicadores[ind]} — ${SEXLBL[pick]}, ${prettyQ(DATA.meta.last_quarter)}`;
+  return Plotly.newPlot("map", [{
     type:"choropleth", geojson:GEO, locations:d.ent, z:d.est, featureidkey:"id",
     colorscale: isGap ? "RdBu" : "Viridis", zmid: isGap ? 0 : undefined,
     marker:{line:{color:"#fff", width:0.5}},
@@ -126,8 +131,6 @@ function drawMap(){
          showframe:false, showcoastlines:false},
     margin:{l:0,r:0,t:0,b:0}, paper_bgcolor:"#fff"
   }, {displayModeBar:false, responsive:true});
-  document.getElementById("map-title").textContent =
-    `${DATA.meta.indicadores[ind]} — ${SEXLBL[pick]}, ${prettyQ(DATA.meta.last_quarter)}`;
 }
 
 function drawStates(){
@@ -146,18 +149,36 @@ function drawStates(){
     segs.push({x:[dm.est[order[k]], dh.est[order[k]]], y:[names[k],names[k]], mode:"lines",
       line:{color:"#cccccc", width:1.5}, showlegend:false, hoverinfo:"skip"});
   }
-  Plotly.newPlot("states", [...segs, mk(dm,"Mujeres",COLORS.mujeres), mk(dh,"Hombres",COLORS.hombres)], {
+  document.getElementById("states-title").textContent =
+    `${DATA.meta.indicadores[ind]} por sexo y entidad — ${prettyQ(DATA.meta.last_quarter)}`;
+  return Plotly.newPlot("states", [...segs, mk(dm,"Mujeres",COLORS.mujeres), mk(dh,"Hombres",COLORS.hombres)], {
     margin:{l:150,r:20,t:10,b:35}, xaxis:{tickformat:isPct(ind)?".0%":undefined},
     legend:{orientation:"h", y:1.04}, paper_bgcolor:"#fff", plot_bgcolor:"#fff",
     yaxis:{tickfont:{size:11}}
   }, {displayModeBar:false, responsive:true});
-  document.getElementById("states-title").textContent =
-    `${DATA.meta.indicadores[ind]} por sexo y entidad — ${prettyQ(DATA.meta.last_quarter)}`;
 }
 
 function prettyQ(q){ return q.slice(0,4)+"T"+q.slice(5); }
 
-function redraw(){ drawTrend(); drawMap(); drawStates(); }
+function fixSizes(){
+  for(const id of ["trend","map","states"]){
+    const el=document.getElementById(id);
+    try{ if(el && el.data) Plotly.Plots.resize(el); }catch(e){}
+  }
+}
+
+async function redraw(){
+  // Plotly puede medir el contenedor antes de que el layout asiente (recargas):
+  // reajustar cuando los tres trazados terminaron de dibujarse. Sin
+  // requestAnimationFrame: no dispara en pestañas en segundo plano.
+  await Promise.all([drawTrend(), drawMap(), drawStates()].map(p=>Promise.resolve(p).catch(()=>{})));
+  fixSizes();
+  setTimeout(fixSizes, 1200);
+}
+// pestaña cargada en segundo plano: reajustar al volverse visible
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) fixSizes();
+});
 
 async function init(){
   const [data, geo] = await Promise.all([
@@ -181,6 +202,8 @@ async function init(){
     });
   });
   redraw();
+  const ro = new ResizeObserver(fixSizes);
+  for (const id of ["trend", "map", "states"]) ro.observe(document.getElementById(id).parentElement);
 }
 init();
 </script>
