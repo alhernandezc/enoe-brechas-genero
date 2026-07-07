@@ -88,12 +88,21 @@ promedio de 2 meses si el tercero no está publicado (`deflator_approx=1`).
 
 ## Validación externa
 
-`make validate` compara participación y desocupación nacionales
-(total/hombres/mujeres) contra **ILOSTAT** (OIT), que procesa los microdatos de
-la ENOE de forma independiente, en 7 trimestres repartidos por la serie.
-Tolerancia: 0.25 pp (ILOSTAT promedia 3 meses en lugar de estimar el trimestre).
-Resultado en `reports/validation.md`. TIL1/TD/TPE contra tabulados oficiales de
-INEGI: pendiente de token de INEGI.
+`make validate` corre dos comparaciones (resultado en `reports/validation.md`):
+
+1. **Anclas oficiales de INEGI** (Boletín 97/26, ENOE 2025T4 + comparativo
+   2024T4): participación, desocupación, TIL1 y subocupación, por sexo donde el
+   boletín lo publica. El pipeline las reproduce al redondeo (±0.1 pp) — incluida
+   TIL1 exacta (55.0%), lo que valida a la vez filtros, pesos y definiciones.
+2. **ILOSTAT (OIT)**, procesamiento independiente de los mismos microdatos:
+   coincide a ±0.1 pp hasta 2019 y en desocupación en toda la serie. Desde
+   2020T3 la participación de la OIT diverge de INEGI (+0.5 a +1.4 pp,
+   creciente). Diagnóstico hecho aquí: no es efecto de fac_tri vs fac_men
+   (probado: 59.28 vs 59.32 en 2025T4) y nuestras cifras reproducen el boletín
+   oficial, así que la divergencia proviene del reprocesamiento de la OIT
+   (re-anclaje poblacional o recodificación de actividad). Documentada como
+   conocida; quien compare series de participación post-2020 entre OIT e INEGI
+   debe tenerla en cuenta.
 
 ## Reproducibilidad
 
