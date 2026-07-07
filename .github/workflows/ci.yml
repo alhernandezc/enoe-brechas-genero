@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Instalar dependencias
+        run: uv sync --all-groups
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Guardia de microdatos (nunca en git)
+        run: |
+          BAD=$(git ls-files | grep -Ei '\.(dbf|sav|dta)$|data/(raw|interim)/' || true)
+          if [ -n "$BAD" ]; then
+            echo "Microdatos versionados detectados:"; echo "$BAD"; exit 1
+          fi
+          # parquet solo se permite fuera de data/ (p. ej. fixtures pequeñas)
+          BADPQ=$(git ls-files 'data/**/*.parquet' || true)
+          if [ -n "$BADPQ" ]; then echo "Parquet en data/: $BADPQ"; exit 1; fi
+      - name: Tests (estimador + smoke sintético, sin red)
+        run: PYTHONPATH=src:. uv run pytest -q

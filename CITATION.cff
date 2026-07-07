@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Si usas este código o los indicadores derivados, cita este repositorio."
+title: "enoe-brechas-genero: brechas de género en el mercado laboral mexicano (ENOE)"
+authors:
+  - family-names: "Hernández Castañeda"
+    given-names: "Adriana"
+type: software
+repository-code: "https://github.com/ADRIANA_GITHUB_PENDIENTE/enoe-brechas-genero"
+license: MIT
+keywords:
+  - ENOE
+  - "mercado laboral"
+  - "brechas de género"
+  - México
+  - INEGI

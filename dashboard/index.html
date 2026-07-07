@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brechas de género en el mercado laboral mexicano — ENOE</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+  :root { --mujeres:#B0316E; --hombres:#20618F; --brecha:#7B4B94; --ink:#222; --muted:#777; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin:0; color:var(--ink); background:#fafafa; }
+  header { padding:28px 32px 12px; background:#fff; border-bottom:1px solid #e5e5e5; }
+  header h1 { margin:0 0 6px; font-size:22px; }
+  header p { margin:0; color:var(--muted); font-size:13.5px; max-width:70em; }
+  .controls { display:flex; gap:16px; flex-wrap:wrap; padding:16px 32px; align-items:center; }
+  .controls label { font-size:13px; color:var(--muted); margin-right:6px; }
+  select, .seg button { font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:6px; background:#fff; }
+  .seg { display:inline-flex; border-radius:6px; overflow:hidden; }
+  .seg button { border-radius:0; border-right-width:0; cursor:pointer; }
+  .seg button:last-child { border-right-width:1px; }
+  .seg button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { display:grid; grid-template-columns: 1.25fr 1fr; gap:20px; padding:0 32px 24px; }
+  .card { background:#fff; border:1px solid #e5e5e5; border-radius:10px; padding:14px; }
+  .card h2 { font-size:15px; margin:2px 6px 8px; }
+  #trend, #map, #states { width:100%; }
+  #states-card { grid-column: 1 / -1; }
+  footer { padding:14px 32px 28px; color:var(--muted); font-size:12px; }
+  @media (max-width: 900px){ main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brechas de género en el mercado laboral mexicano</h1>
+  <p>Indicadores trimestrales estimados con los microdatos de la ENOE (INEGI), 2005T1–hoy, con errores
+     estándar de diseño complejo. La serie se corta en 2020T2 (ETOE, no comparable) y 2020T3–2022T4
+     corresponde a la ENOE-N. Población de 15 años y más.</p>
+</header>
+
+<div class="controls">
+  <span><label>Indicador</label><select id="sel-ind"></select></span>
+  <span class="seg" id="seg-sexo">
+    <button data-s="mujeres" class="on">Mujeres</button>
+    <button data-s="hombres" class="on">Hombres</button>
+    <button data-s="total">Total</button>
+    <button data-s="brecha_fm">Brecha F−M</button>
+  </span>
+</div>
+
+<main>
+  <div class="card"><h2 id="trend-title">Tendencia nacional</h2><div id="trend" style="height:420px"></div></div>
+  <div class="card"><h2 id="map-title">Mapa estatal</h2><div id="map" style="height:420px"></div></div>
+  <div class="card" id="states-card"><h2 id="states-title">Entidades, último trimestre</h2><div id="states" style="height:640px"></div></div>
+</main>
+
+<footer>
+  Fuente: elaboración propia con microdatos de la ENOE (INEGI). Bandas y barras de error: IC 95%.
+  Geometrías: Natural Earth (dominio público). Código y metodología en el repositorio.
+</footer>
+
+<script>
+const COLORS = { mujeres:"#B0316E", hombres:"#20618F", total:"#666666", brecha_fm:"#7B4B94" };
+const SEXLBL = { mujeres:"Mujeres", hombres:"Hombres", total:"Total", brecha_fm:"Brecha F−M" };
+const PCT_INDICATORS = new Set(["participacion","desocupacion","informalidad_til1",
+  "sector_informal_tosi1","subocupacion","quehaceres_dom","sin_ingreso_reportado"]);
+
+let DATA=null, GEO=null, state={ind:"participacion", sexes:new Set(["mujeres","hombres"])};
+
+function qToX(q){ const y=+q.slice(0,4), t=+q.slice(5); return y+(t-1)/4; }
+
+function fmt(ind){ return PCT_INDICATORS.has(ind) ? v=>(v*100).toFixed(1)+"%" : v=>v.toFixed(1); }
+
+function isPct(ind){ return PCT_INDICATORS.has(ind); }
+
+/* corta la línea en 2020T2 insertando null */
+function withGap(qs, arr){
+  const x=[], y=[];
+  for(let i=0;i<qs.length;i++){
+    const xv=qToX(qs[i]);
+    if(i>0 && xv-qToX(qs[i-1])>0.26){ x.push(2020.25); y.push(null); }
+    x.push(xv); y.push(arr[i]);
+  }
+  return {x,y};
+}
+
+function drawTrend(){
+  const ind=state.ind, traces=[];
+  for(const s of ["mujeres","hombres","total","brecha_fm"]){
+    if(!state.sexes.has(s)) continue;
+    const d=(DATA.national[ind]||{})[s]; if(!d) continue;
+    const {x,y}=withGap(d.q,d.est), lo=withGap(d.q,d.lo).y, hi=withGap(d.q,d.hi).y;
+    traces.push({x:[...x,...[...x].reverse()], y:[...hi,...[...lo].reverse()],
+      fill:"toself", fillcolor:COLORS[s]+"22", line:{width:0}, hoverinfo:"skip", showlegend:false, connectgaps:false});
+    traces.push({x, y, name:SEXLBL[s], line:{color:COLORS[s], width:2}, connectgaps:false,
+      hovertemplate:"%{x}: %{y:"+(isPct(ind)?".1%":".1f")+"}<extra>"+SEXLBL[s]+"</extra>"});
+  }
+  Plotly.newPlot("trend", traces, {
+    margin:{l:55,r:15,t:10,b:35}, hovermode:"x unified",
+    yaxis:{tickformat:isPct(ind)?".0%":undefined, zeroline:state.sexes.has("brecha_fm")},
+    shapes:[{type:"rect", x0:2020.5, x1:2023.0, yref:"paper", y0:0, y1:1,
+             fillcolor:"#00000010", line:{width:0}}],
+    annotations:[{x:2021.75, yref:"paper", y:0.02, text:"ENOE-N", showarrow:false,
+                  font:{size:10,color:"#999"}}],
+    legend:{orientation:"h", y:1.08}, paper_bgcolor:"#fff", plot_bgcolor:"#fff"
+  }, {displayModeBar:false, responsive:true});
+  document.getElementById("trend-title").textContent =
+    DATA.meta.indicadores[ind] + " — nacional";
+}
+
+function drawMap(){
+  const ind=state.ind;
+  const pick = state.sexes.has("brecha_fm") ? "brecha_fm"
+             : (state.sexes.has("mujeres") && !state.sexes.has("hombres")) ? "mujeres"
+             : (!state.sexes.has("mujeres") && state.sexes.has("hombres")) ? "hombres"
+             : (DATA.states[ind]||{}).brecha_fm ? "brecha_fm" : "total";
+  const d=(DATA.states[ind]||{})[pick]; if(!d){ Plotly.purge("map"); return; }
+  const isGap = pick==="brecha_fm";
+  Plotly.newPlot("map", [{
+    type:"choropleth", geojson:GEO, locations:d.ent, z:d.est, featureidkey:"id",
+    colorscale: isGap ? "RdBu" : "Viridis", zmid: isGap ? 0 : undefined,
+    marker:{line:{color:"#fff", width:0.5}},
+    colorbar:{tickformat:isPct(ind)?".0%":".1f", thickness:12, len:0.8},
+    text:d.ent.map(e=>DATA.state_names[e]),
+    hovertemplate:"%{text}: %{z:"+(isPct(ind)?".1%":".1f")+"}<extra></extra>"
+  }], {
+    geo:{fitbounds:"locations", projection:{type:"mercator"}, bgcolor:"#fff",
+         showframe:false, showcoastlines:false},
+    margin:{l:0,r:0,t:0,b:0}, paper_bgcolor:"#fff"
+  }, {displayModeBar:false, responsive:true});
+  document.getElementById("map-title").textContent =
+    `${DATA.meta.indicadores[ind]} — ${SEXLBL[pick]}, ${prettyQ(DATA.meta.last_quarter)}`;
+}
+
+function drawStates(){
+  const ind=state.ind;
+  const dm=(DATA.states[ind]||{}).mujeres, dh=(DATA.states[ind]||{}).hombres;
+  if(!dm||!dh){ Plotly.purge("states"); return; }
+  const order=[...dm.ent.keys()].sort((a,b)=>dm.est[a]-dm.est[b]);
+  const names=order.map(i=>DATA.state_names[dm.ent[i]]);
+  const segs=[], mk=(d,name,color)=>({x:order.map(i=>d.est[i]), y:names, mode:"markers",
+    name, marker:{color, size:9},
+    error_x:{type:"data", symmetric:false,
+      array:order.map(i=>d.hi[i]-d.est[i]), arrayminus:order.map(i=>d.est[i]-d.lo[i]),
+      color:color+"66", thickness:1},
+    hovertemplate:"%{y}: %{x:"+(isPct(ind)?".1%":".1f")+"}<extra>"+name+"</extra>"});
+  for(let k=0;k<order.length;k++){
+    segs.push({x:[dm.est[order[k]], dh.est[order[k]]], y:[names[k],names[k]], mode:"lines",
+      line:{color:"#cccccc", width:1.5}, showlegend:false, hoverinfo:"skip"});
+  }
+  Plotly.newPlot("states", [...segs, mk(dm,"Mujeres",COLORS.mujeres), mk(dh,"Hombres",COLORS.hombres)], {
+    margin:{l:150,r:20,t:10,b:35}, xaxis:{tickformat:isPct(ind)?".0%":undefined},
+    legend:{orientation:"h", y:1.04}, paper_bgcolor:"#fff", plot_bgcolor:"#fff",
+    yaxis:{tickfont:{size:11}}
+  }, {displayModeBar:false, responsive:true});
+  document.getElementById("states-title").textContent =
+    `${DATA.meta.indicadores[ind]} por sexo y entidad — ${prettyQ(DATA.meta.last_quarter)}`;
+}
+
+function prettyQ(q){ return q.slice(0,4)+"T"+q.slice(5); }
+
+function redraw(){ drawTrend(); drawMap(); drawStates(); }
+
+async function init(){
+  const [data, geo] = await Promise.all([
+    fetch("data.json").then(r=>r.json()),
+    fetch("mexico_states.geojson").then(r=>r.json()),
+  ]);
+  DATA=data; GEO=geo;
+  const sel=document.getElementById("sel-ind");
+  for(const [k,v] of Object.entries(DATA.meta.indicadores)){
+    if(k==="brecha_ing_hora_pct") continue; // la brecha de ingreso se ve vía el indicador de mediana
+    const o=document.createElement("option"); o.value=k; o.textContent=v; sel.appendChild(o);
+  }
+  sel.value=state.ind;
+  sel.addEventListener("change", ()=>{ state.ind=sel.value; redraw(); });
+  document.querySelectorAll("#seg-sexo button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const s=b.dataset.s;
+      if(state.sexes.has(s)) { state.sexes.delete(s); b.classList.remove("on"); }
+      else { state.sexes.add(s); b.classList.add("on"); }
+      redraw();
+    });
+  });
+  redraw();
+}
+init();
+</script>
+</body>
+</html>
