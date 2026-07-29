@@ -1,10 +1,10 @@
 # Gender gaps in the Mexican labor market: 21 years of ENOE microdata
 
-**One pipeline turns Mexico's official labor-force survey (~34 million person-records, 2005–2026) into decision-ready gender-gap indicators by state and quarter (participation, pay, informality, unpaid care) with an [interactive dashboard](https://alhernandezc.github.io/enoe-brechas-genero/dashboard/) and survey-design-correct uncertainty on every estimate.**
+**One pipeline turns Mexico's official labor-force survey (~34 million person-records, 2005–2026) into decision-ready gender-gap indicators by state and quarter (participation, pay, informality, unpaid care) with an [interactive dashboard](https://adrianahc.com/enoe-brechas-genero/dashboard/) and survey-design-correct uncertainty on every estimate.**
 
-Analysis by [Adriana L. Hernández Castañeda](https://alhernandezc.github.io) · economist & demographer · [LinkedIn](https://www.linkedin.com/in/alhernandezc)
+Analysis by [Adriana L. Hernández Castañeda](https://adrianahc.com) · economist & demographer · [LinkedIn](https://www.linkedin.com/in/alhernandezc)
 
-**[▶ Interactive dashboard](https://alhernandezc.github.io/enoe-brechas-genero/dashboard/)** · [Executive summary](#executive-summary) · [Methodology](reports/metodologia.md) · [External validation](reports/validation.md) · [Data dictionary](data_dictionary/indicadores.md)
+**[▶ Interactive dashboard](https://adrianahc.com/enoe-brechas-genero/dashboard/)** · [Executive summary](#executive-summary) · [Methodology](reports/metodologia.md) · [External validation](reports/validation.md) · [Data dictionary](data_dictionary/indicadores.md)
 
 ![Labor-force participation by sex and state, 2026Q1](outputs/figures/brecha_participacion_estados.png)
 
@@ -39,7 +39,7 @@ Everything is reproducible from INEGI's public microdata with one command, and e
 
 **3. The mechanism is measurable: unpaid care.** **38.3% of working-age women out of the labor force are out because of unpaid domestic work, vs. 4.1% of men.** Meanwhile informality is roughly *equal* by sex (55.3% vs. 54.4%): women aren't in worse jobs than men so much as kept out of jobs entirely.
 
-**[▶ Explore all of it in the dashboard](https://alhernandezc.github.io/enoe-brechas-genero/dashboard/)**, every indicator, every state, every quarter, with confidence bands.
+**[▶ Explore all of it in the dashboard](https://adrianahc.com/enoe-brechas-genero/dashboard/)**, every indicator, every state, every quarter, with confidence bands.
 
 ## Insights deep dive
 
@@ -89,4 +89,4 @@ Pipeline reproducible que convierte los microdatos trimestrales de la ENOE (INEG
 
 **Tres hallazgos:** (1) la participación femenina tocó su récord (46.5% en 2023T4; 45.2% vs 74.0% masculina en 2026T1), y aún faltan ~29 puntos; (2) la geografía manda: en Chiapas participa el 31.4% de las mujeres vs 80.8% de los hombres; (3) el mecanismo es el trabajo de cuidados no remunerado: es la razón de inactividad del 38.3% de las mujeres fuera de la fuerza laboral (hombres: 4.1%), mientras la informalidad es casi idéntica por sexo (~55%).
 
-**[▶ Tablero interactivo](https://alhernandezc.github.io/enoe-brechas-genero/dashboard/)** · [Nota metodológica](reports/metodologia.md) · [Validación](reports/validation.md) · [Diccionario de datos](data_dictionary/indicadores.md) · Reproducir: `make reproduce`.
+**[▶ Tablero interactivo](https://adrianahc.com/enoe-brechas-genero/dashboard/)** · [Nota metodológica](reports/metodologia.md) · [Validación](reports/validation.md) · [Diccionario de datos](data_dictionary/indicadores.md) · Reproducir: `make reproduce`.
