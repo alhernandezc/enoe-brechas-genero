@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brechas de género en el mercado laboral mexicano — ENOE</title>
+<title>Brechas de género en el mercado laboral mexicano · ENOE</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <style>
   :root { --mujeres:#B0316E; --hombres:#20618F; --brecha:#7B4B94; --ink:#222; --muted:#777; }
@@ -48,7 +48,8 @@
 
 <main>
   <div class="card"><h2 id="trend-title">Tendencia nacional</h2><div id="trend" style="height:420px"></div></div>
-  <div class="card"><h2 id="map-title">Mapa estatal</h2><div id="map" style="height:420px"></div></div>
+  <div class="card"><h2 id="map-title">Mapa estatal</h2><div id="map" style="height:400px"></div>
+    <p id="map-note" style="margin:6px 6px 0; font-size:11.5px; color:var(--muted);"></p></div>
   <div class="card" id="states-card"><h2 id="states-title">Entidades, último trimestre</h2><div id="states" style="height:640px"></div></div>
 </main>
 
@@ -97,7 +98,7 @@ function drawTrend(){
     });
   }
   document.getElementById("trend-title").textContent =
-    DATA.meta.indicadores[ind] + " — nacional";
+    DATA.meta.indicadores[ind] + " · nacional";
   return Plotly.newPlot("trend", traces, {
     margin:{l:55,r:15,t:10,b:35}, hovermode:"x unified",
     yaxis:{tickformat:isPct(ind)?".0%":undefined, zeroline:state.sexes.has("brecha_fm")},
@@ -111,17 +112,29 @@ function drawTrend(){
 
 function drawMap(){
   const ind=state.ind;
+  /* el mapa muestra un solo corte, siempre el que el usuario tiene activo:
+     Brecha si está encendida; si no, Mujeres > Hombres > Total */
   const pick = state.sexes.has("brecha_fm") ? "brecha_fm"
-             : (state.sexes.has("mujeres") && !state.sexes.has("hombres")) ? "mujeres"
-             : (!state.sexes.has("mujeres") && state.sexes.has("hombres")) ? "hombres"
-             : (DATA.states[ind]||{}).brecha_fm ? "brecha_fm" : "total";
+             : state.sexes.has("mujeres") ? "mujeres"
+             : state.sexes.has("hombres") ? "hombres"
+             : "total";
   const d=(DATA.states[ind]||{})[pick]; if(!d){ Plotly.purge("map"); return; }
   const isGap = pick==="brecha_fm";
+  /* escala simétrica ajustada a los datos cuando es brecha (evita rangos vacíos) */
+  let zopts = {};
+  if(isGap){
+    const m = Math.max(...d.est.map(Math.abs)) * 1.05 || 1;
+    zopts = { zmin:-m, zmax:m, zmid:0 };
+  }
   document.getElementById("map-title").textContent =
-    `${DATA.meta.indicadores[ind]} — ${SEXLBL[pick]}, ${prettyQ(DATA.meta.last_quarter)}`;
+    `${DATA.meta.indicadores[ind]} · ${SEXLBL[pick]}, ${prettyQ(DATA.meta.last_quarter)}`;
+  const note=document.getElementById("map-note");
+  if(note) note.textContent = isGap
+    ? "Brecha = mujeres − hombres: valores negativos indican desventaja femenina."
+    : "El mapa muestra un corte a la vez (" + SEXLBL[pick] + "). Activa “Brecha F−M” para ver la diferencia por entidad.";
   return Plotly.newPlot("map", [{
     type:"choropleth", geojson:GEO, locations:d.ent, z:d.est, featureidkey:"id",
-    colorscale: isGap ? "RdBu" : "Viridis", zmid: isGap ? 0 : undefined,
+    colorscale: isGap ? "RdBu" : "Viridis", ...zopts,
     marker:{line:{color:"#fff", width:0.5}},
     colorbar:{tickformat:isPct(ind)?".0%":".1f", thickness:12, len:0.8},
     text:d.ent.map(e=>DATA.state_names[e]),
@@ -150,7 +163,7 @@ function drawStates(){
       line:{color:"#cccccc", width:1.5}, showlegend:false, hoverinfo:"skip"});
   }
   document.getElementById("states-title").textContent =
-    `${DATA.meta.indicadores[ind]} por sexo y entidad — ${prettyQ(DATA.meta.last_quarter)}`;
+    `${DATA.meta.indicadores[ind]} por sexo y entidad · ${prettyQ(DATA.meta.last_quarter)}`;
   return Plotly.newPlot("states", [...segs, mk(dm,"Mujeres",COLORS.mujeres), mk(dh,"Hombres",COLORS.hombres)], {
     margin:{l:150,r:20,t:10,b:35}, xaxis:{tickformat:isPct(ind)?".0%":undefined},
     legend:{orientation:"h", y:1.04}, paper_bgcolor:"#fff", plot_bgcolor:"#fff",
