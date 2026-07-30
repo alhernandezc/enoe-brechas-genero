@@ -18,7 +18,7 @@ This project builds the missing measurement layer. It answers, for any state and
 2. How much of women's non-participation is accounted for by unpaid domestic work?
 3. How did the pandemic reshape each of these, and which "recoveries" are real vs. artifacts of the 2020 survey redesign?
 
-Everything is reproducible from INEGI's public microdata with one command, and every estimate ships with a design-based standard error, so a policy team can tell a real change from survey noise.
+Everything is reproducible from INEGI's public microdata with a single command, and every estimate ships with a design-based standard error, so a policy team can tell a real change from survey noise.
 
 ## Data structure overview
 
